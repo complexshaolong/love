@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>💕 For You</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            background: #0a0a1a;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 星空背景 */
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle var(--duration) ease-in-out infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: var(--opacity); transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+
+        /* 流星 */
+        .meteor {
+            position: absolute;
+            width: 2px;
+            height: 80px;
+            background: linear-gradient(to bottom, rgba(255,255,255,0.8), transparent);
+            transform: rotate(-45deg);
+            animation: meteor 3s linear infinite;
+            opacity: 0;
+        }
+
+        @keyframes meteor {
+            0% { transform: translateX(0) translateY(0) rotate(-45deg); opacity: 1; }
+            100% { transform: translateX(-500px) translateY(500px) rotate(-45deg); opacity: 0; }
+        }
+
+        /* 3D爱心 */
+        .heart-3d-container {
+            position: fixed;
+            top: 15%;
+            left: 50%;
+            transform: translateX(-50%);
+            perspective: 1000px;
+            z-index: 10;
+        }
+
+        .heart-3d {
+            font-size: 80px;
+            animation: heartPulse 1.5s ease-in-out infinite, heartFloat 3s ease-in-out infinite;
+            filter: drop-shadow(0 0 30px rgba(255, 50, 100, 0.8));
+            transform-style: preserve-3d;
+        }
+
+        @keyframes heartPulse {
+            0%, 100% { transform: scale(1) rotateY(0deg); }
+            25% { transform: scale(1.15) rotateY(10deg); }
+            50% { transform: scale(1) rotateY(0deg); }
+            75% { transform: scale(1.2) rotateY(-10deg); }
+        }
+
+        @keyframes heartFloat {
+            0%, 100% { margin-top: 0; }
+            50% { margin-top: -15px; }
+        }
+
+        /* 主内容区 */
+        .main-container {
+            position: relative;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* 文字卡片 */
+        .text-card {
+            margin-top: 180px;
+            padding: 30px 25px;
+            background: linear-gradient(135deg,
+                rgba(255, 100, 150, 0.15),
+                rgba(150, 100, 255, 0.15));
+            border-radius: 25px;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow:
+                0 8px 32px rgba(255, 50, 100, 0.2),
+                inset 0 0 30px rgba(255, 255, 255, 0.05);
+            max-width: 340px;
+            width: 90%;
+            animation: cardGlow 3s ease-in-out infinite alternate;
+        }
+
+        @keyframes cardGlow {
+            from { box-shadow: 0 8px 32px rgba(255, 50, 100, 0.2), inset 0 0 30px rgba(255, 255, 255, 0.05); }
+            to { box-shadow: 0 8px 50px rgba(255, 50, 100, 0.4), inset 0 0 30px rgba(255, 255, 255, 0.1); }
+        }
+
+        .love-text {
+            font-size: 1.3rem;
+            color: white;
+            text-align: center;
+            line-height: 2;
+            text-shadow: 0 0 20px rgba(255, 150, 200, 0.5);
+            min-height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .love-text span {
+            display: inline;
+        }
+
+        .cursor {
+            display: inline-block;
+            width: 2px;
+            height: 1.3rem;
+            background: linear-gradient(to bottom, #ff6b9d, #c44569);
+            margin-left: 4px;
+            animation: blink 0.8s infinite;
+            vertical-align: middle;
+            border-radius: 1px;
+            box-shadow: 0 0 10px #ff6b9d;
+        }
+
+        @keyframes blink {
+            0%, 45% { opacity: 1; }
+            50%, 100% { opacity: 0; }
+        }
+
+        /* 进度指示 */
+        .progress-dots {
+            display: flex;
+            gap: 8px;
+            margin-top: 25px;
+            justify-content: center;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .dot.active {
+            background: linear-gradient(135deg, #ff6b9d, #c44569);
+            box-shadow: 0 0 15px rgba(255, 107, 157, 0.8);
+            transform: scale(1.3);
+        }
+
+        /* 提示文字 */
+        .hint {
+            position: fixed;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 13px;
+            animation: pulse 2s ease-in-out infinite;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.5; transform: translateX(-50%) scale(1); }
+            50% { opacity: 0.8; transform: translateX(-50%) scale(1.02); }
+        }
+
+        .hint-arrow {
+            display: inline-block;
+            animation: bounce 1s ease-in-out infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        /* 飘落爱心 */
+        .floating-hearts {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .float-heart {
+            position: absolute;
+            top: -50px;
+            animation: floatDown linear forwards;
+            opacity: 0.7;
+            filter: blur(0.5px);
+        }
+
+        @keyframes floatDown {
+            0% {
+                transform: translateY(0) rotate(0deg) scale(1);
+                opacity: 0.7;
+            }
+            100% {
+                transform: translateY(110vh) rotate(360deg) scale(0.3);
+                opacity: 0;
+            }
+        }
+
+        /* 点击爆炸效果 */
+        .explosion {
+            position: fixed;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .explosion-particle {
+            position: absolute;
+            font-size: 20px;
+            animation: explode 0.8s ease-out forwards;
+        }
+
+        @keyframes explode {
+            0% {
+                transform: translate(0, 0) scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(var(--tx), var(--ty)) scale(0);
+                opacity: 0;
+            }
+        }
+
+        /* 光环效果 */
+        .ring {
+            position: fixed;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 100, 150, 0.6);
+            animation: ringExpand 0.6s ease-out forwards;
+            pointer-events: none;
+            z-index: 99;
+        }
+
+        @keyframes ringExpand {
+            0% {
+                width: 0;
+                height: 0;
+                opacity: 1;
+            }
+            100% {
+                width: 150px;
+                height: 150px;
+                opacity: 0;
+            }
+        }
+
+        /* 彩虹渐变边框动画 */
+        .rainbow-border {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            pointer-events: none;
+            z-index: 1;
+            border: 3px solid transparent;
+            background: linear-gradient(#0a0a1a, #0a0a1a) padding-box,
+                        linear-gradient(var(--angle), #ff6b9d, #c44569, #8b5cf6, #06b6d4, #ff6b9d) border-box;
+            animation: rotateBorder 8s linear infinite;
+        }
+
+        @property --angle {
+            syntax: '<angle>';
+            initial-value: 0deg;
+            inherits: false;
+        }
+
+        @keyframes rotateBorder {
+            to { --angle: 360deg; }
+        }
+
+        /* 加载动画 */
+        .loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #0a0a1a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            transition: opacity 0.5s ease;
+        }
+
+        .loading.hide {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .loading-heart {
+            font-size: 60px;
+            animation: loadingPulse 0.8s ease-in-out infinite;
+        }
+
+        @keyframes loadingPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.3); }
+        }
+    </style>
+</head>
+<body>
+    <!-- 加载动画 -->
+    <div class="loading" id="loading">
+        <div class="loading-heart">💕</div>
+    </div>
+
+    <!-- 彩虹边框 -->
+    <div class="rainbow-border"></div>
+
+    <!-- 星空背景 -->
+    <div class="stars" id="stars"></div>
+
+    <!-- 飘落爱心 -->
+    <div class="floating-hearts" id="floatingHearts"></div>
+
+    <!-- 主内容 -->
+    <div class="main-container" id="mainContainer">
+        <div class="heart-3d-container">
+            <div class="heart-3d">💕</div>
+        </div>
+
+        <div class="text-card">
+            <div class="love-text">
+                <span id="text"></span><span class="cursor"></span>
+            </div>
+            <div class="progress-dots" id="progressDots"></div>
+        </div>
+    </div>
+
+    <div class="hint">
+        <span class="hint-arrow">👆</span>
+        <span>轻触屏幕 继续</span>
+    </div>
+
+    <script>
+        const loveMessages = [
+            "在遇见你之前\n我以为爱情只存在于故事里",
+            "后来我发现\n所有的故事都在为遇见你做铺垫",
+            "想把世界上最好的都给你\n却发现世界上最好的就是你",
+            "春风十里\n不如你的一个微笑",
+            "你是我患得患失的梦\n我甘愿做你可有可无的人",
+            "山河远阔 人间烟火\n无一是你 无一不是你",
+            "我这一生都是坚定的唯物主义者\n唯有你 我希望有来生",
+            "你的眼睛真好看\n里面有晴雨 日月 山川 花鸟\n但我的眼睛更好看\n因为我的眼里只有你",
+            "世间美好与你环环相扣",
+            "往后余生\n风雪是你 平淡是你\n清贫是你 荣华是你\n心底温柔是你 目光所至也是你",
+            "我想和你一起生活\n在某个小镇\n共享无尽的黄昏\n和绵绵不绝的钟声",
+            "你是我的今天\n以及所有的明天",
+            "认识你之后\n我把一生的温柔\n都想给你 💕"
+        ];
+
+        let currentIndex = 0;
+        let isTyping = false;
+        let typingTimeout = null;
+
+        // 创建星空
+        function createStars() {
+            const starsContainer = document.getElementById('stars');
+            const count = window.innerWidth < 500 ? 100 : 200;
+
+            for (let i = 0; i < count; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                const size = Math.random() * 2 + 1;
+                star.style.width = size + 'px';
+                star.style.height = size + 'px';
+                star.style.setProperty('--duration', (2 + Math.random() * 3) + 's');
+                star.style.setProperty('--opacity', (0.3 + Math.random() * 0.5));
+                star.style.animationDelay = Math.random() * 3 + 's';
+                starsContainer.appendChild(star);
+            }
+
+            // 添加流星
+            for (let i = 0; i < 3; i++) {
+                const meteor = document.createElement('div');
+                meteor.className = 'meteor';
+                meteor.style.left = (20 + Math.random() * 60) + '%';
+                meteor.style.top = Math.random() * 30 + '%';
+                meteor.style.animationDelay = (i * 4 + Math.random() * 2) + 's';
+                starsContainer.appendChild(meteor);
+            }
+        }
+
+        // 创建进度点
+        function createProgressDots() {
+            const container = document.getElementById('progressDots');
+            container.innerHTML = '';
+            for (let i = 0; i < loveMessages.length; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'dot' + (i === currentIndex ? ' active' : '');
+                container.appendChild(dot);
+            }
+        }
+
+        // 更新进度点
+        function updateProgressDots() {
+            const dots = document.querySelectorAll('.dot');
+            dots.forEach((dot, i) => {
+                dot.classList.toggle('active', i === currentIndex);
+            });
+        }
+
+        // 飘落爱心
+        function createFloatingHeart() {
+            const hearts = ['❤️', '💕', '💗', '💖', '💓', '💞', '🩷', '🩵'];
+            const heart = document.createElement('div');
+            heart.className = 'float-heart';
+            heart.innerHTML = hearts[Math.floor(Math.random() * hearts.length)];
+            heart.style.left = Math.random() * 100 + '%';
+            heart.style.fontSize = (15 + Math.random() * 20) + 'px';
+            heart.style.animationDuration = (6 + Math.random() * 6) + 's';
+            document.getElementById('floatingHearts').appendChild(heart);
+            setTimeout(() => heart.remove(), 12000);
+        }
+
+        // 点击爆炸效果
+        function createExplosion(x, y) {
+            const particles = ['💕', '💗', '💖', '✨', '💫', '⭐'];
+            const explosion = document.createElement('div');
+            explosion.className = 'explosion';
+            explosion.style.left = x + 'px';
+            explosion.style.top = y + 'px';
+
+            for (let i = 0; i < 8; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'explosion-particle';
+                particle.innerHTML = particles[Math.floor(Math.random() * particles.length)];
+                const angle = (i / 8) * Math.PI * 2;
+                const distance = 50 + Math.random() * 50;
+                particle.style.setProperty('--tx', Math.cos(angle) * distance + 'px');
+                particle.style.setProperty('--ty', Math.sin(angle) * distance + 'px');
+                explosion.appendChild(particle);
+            }
+
+            document.body.appendChild(explosion);
+            setTimeout(() => explosion.remove(), 800);
+
+            // 光环效果
+            const ring = document.createElement('div');
+            ring.className = 'ring';
+            ring.style.left = (x - 75) + 'px';
+            ring.style.top = (y - 75) + 'px';
+            document.body.appendChild(ring);
+            setTimeout(() => ring.remove(), 600);
+        }
+
+        // 打字机效果
+        function typeText(text, element, callback) {
+            isTyping = true;
+            element.innerHTML = '';
+            let index = 0;
+
+            function type() {
+                if (index < text.length) {
+                    if (text[index] === '\n') {
+                        element.innerHTML += '<br>';
+                    } else {
+                        element.innerHTML += text[index];
+                    }
+                    index++;
+                    typingTimeout = setTimeout(type, 60);
+                } else {
+                    isTyping = false;
+                    if (callback) callback();
+                }
+            }
+            type();
+        }
+
+        // 显示下一条
+        function showNextMessage() {
+            if (isTyping) {
+                clearTimeout(typingTimeout);
+                const textElement = document.getElementById('text');
+                textElement.innerHTML = loveMessages[currentIndex].replace(/\n/g, '<br>');
+                isTyping = false;
+                return;
+            }
+
+            currentIndex = (currentIndex + 1) % loveMessages.length;
+            updateProgressDots();
+            typeText(loveMessages[currentIndex], document.getElementById('text'));
+        }
+
+        // 触摸/点击事件
+        function handleInteraction(e) {
+            e.preventDefault();
+            const x = e.clientX || (e.touches && e.touches[0].clientX);
+            const y = e.clientY || (e.touches && e.touches[0].clientY);
+
+            if (x && y) {
+                createExplosion(x, y);
+            }
+            showNextMessage();
+        }
+
+        // 初始化
+        window.onload = () => {
+            createStars();
+            createProgressDots();
+
+            // 初始飘落爱心
+            for (let i = 0; i < 10; i++) {
+                setTimeout(createFloatingHeart, i * 300);
+            }
+            setInterval(createFloatingHeart, 400);
+
+            // 事件监听
+            document.body.addEventListener('click', handleInteraction);
+            document.body.addEventListener('touchstart', handleInteraction, { passive: false });
+
+            // 隐藏加载
+            setTimeout(() => {
+                document.getElementById('loading').classList.add('hide');
+                typeText(loveMessages[0], document.getElementById('text'));
+            }, 1000);
+        };
+
+        // 防止滑动
+        document.body.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+    </script>
+</body>
+</html>
